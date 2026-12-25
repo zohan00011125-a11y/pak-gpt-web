@@ -251,8 +251,8 @@ chat(){
     pendingAttachment?`<span class="mode-chip">📎 ${esc(pendingAttachment.name)} <button data-mode-off="attach">✕</button></span>`:""
   ].join("");
   $("#view").innerHTML = head("AI <span class='g'>Chat</span>","Ask anything in English. Add your AI API key in Settings for live AI answers; without it, the built-in assistant will guide you.")
-    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "🟢 Live AI ON (Free) — apni Gemini key lagayein to aur tez + unlimited"}</span>`
-    + ((state.settings.geminiKey||state.settings.apiKey) ? "" : `
+    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "🟢 Live AI ON ✔"}</span>`
+    + ((state.settings.geminiKey||state.settings.apiKey||(window.PAKGPT_CONFIG||{}).backendUrl) ? "" : `
       <div class="card" style="margin:12px 0;border-color:rgba(0,255,170,.45)">
         <div class="section-title" style="margin-top:0">⚡ Apni Gemini key lagayein — tez + unlimited (optional)</div>
         <p style="margin:6px 0">Apni Gemini key (AQ... wali) yahan paste karein, automatic connect ho jayega. Key sirf aap ke browser mein save hoti hai.</p>
@@ -530,7 +530,7 @@ academy(){
 },
 
 coding(){
-  $("#view").innerHTML = head("Coding <span class='g'>Lab</span> — AI Code Editor","Cursor-style AI coding inside PAK GPT: describe what to build, AI writes the code, fix/explain/improve it, and preview live. Needs your Gemini key in Settings for AI actions.")
+  $("#view").innerHTML = head("Coding <span class='g'>Lab</span> — AI Code Editor","Cursor-style AI coding inside PAK GPT: describe what to build, AI writes the code, fix/explain/improve it, and preview live. AI actions run on the PAK GPT server — no key needed.")
     + `<label>🤖 Ask AI to code (like Cursor)</label>
        <textarea id="codePrompt" rows="3" placeholder="Example: Make a calculator app with green buttons / Fix the error in my code / Explain this code simply"></textarea>
        <div class="btn-row">
@@ -549,7 +549,7 @@ coding(){
   const aiCode=async(mode)=>{
     const out=$("#codeAiOut"), prompt=$("#codePrompt").value.trim(), code=$("#code").value;
     if(mode==="generate" && !prompt){ out.textContent="First describe what to build in the box above."; return; }
-    if(!liveAIConnected()){ out.textContent="⚠️ Add your Gemini key in Settings first — then AI coding turns ON."; return; }
+    if(!liveAIConnected()){ out.textContent="⚠️ Live AI is OFF — add a Gemini key in Settings."; return; }
     if(!spend(COSTS.code,"AI coding"))return;
     out.textContent="🤖 AI is coding...";
     const tasks={
@@ -857,7 +857,7 @@ async function geminiChat(key, model, history, opts){
   }
   throw lastErr||new Error("No reply from Gemini");
 }
-function liveAIConnected(){ return !!(state.settings.geminiKey||state.settings.apiKey); }
+function liveAIConnected(){ return !!(state.settings.geminiKey||state.settings.apiKey||(window.PAKGPT_CONFIG||{}).backendUrl); }
 
 /* ---------- Gemini default engine: enhancer/tools ---------- */
 async function aiEnhance(text){
@@ -871,9 +871,9 @@ async function aiEnhance(text){
 }
 
 function engineBadgesHTML(){
-  const s=state.settings, g=!!s.geminiKey;
-  const on=(ic,name)=>`<span class="badge">${ic} ${name}: ${g?"ON ✔":"OFF — add Gemini key"}</span>`;
-  return `<span class="badge">${g?"💬 Chat: Gemini ✔ (Live AI ON)":s.apiKey?"💬 Chat: OpenAI ✔ (Live AI ON)":"💬 Chat: demo mode"}</span>`
+  const s=state.settings, g=!!s.geminiKey, b=!!(window.PAKGPT_CONFIG||{}).backendUrl;
+  const on=(ic,name)=>`<span class="badge">${ic} ${name}: ${g?"ON ✔":b?"ON ✔ (server)":"OFF — add Gemini key"}</span>`;
+  return `<span class="badge">${g?"💬 Chat: Gemini ✔ (Live AI ON)":s.apiKey?"💬 Chat: OpenAI ✔ (Live AI ON)":b?"💬 Chat: Live AI ON ✔ (server)":"💬 Chat: demo mode"}</span>`
     + on("🌐","Web Search") + on("👁️","Vision") + on("🧠","Thinking") + on("🔎","Deep Research")
     + `<span class="badge">🖼️ Image: ${g?"Imagen/Gemini ✔":s.apiKey?"OpenAI ✔":"poster mode"}</span>
     <span class="badge">${s.videoKey?"🎬 Video: "+esc(s.videoProvider||"Replicate")+" ✔":"🎬 Video: storyboard mode"}</span>
