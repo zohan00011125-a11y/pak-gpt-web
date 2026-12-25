@@ -48,7 +48,7 @@ window.PAKGPT_CONFIG = {
   bankTitle: "",
 
   // --- App / publish info ---
-  backendUrl: "",                 // PAK GPT FastAPI backend (Render) URL — key server par rehti hai
+  backendUrl: "https://pak-gpt-api.zohan00011125.workers.dev",                 // PAK GPT FastAPI backend (Render) URL — key server par rehti hai
   appName: "PAK GPT",
   packageName: "com.pakgpt.app",
   supportEmail: "",               // Play Store listing + privacy policy ke liye

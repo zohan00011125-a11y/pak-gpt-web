@@ -1,5 +1,5 @@
 /* PAK GPT service worker — offline app shell */
-const CACHE = "pak-gpt-v16";
+const CACHE = "pak-gpt-v17";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./manifest.json", "./ads.txt", "./app-ads.txt",
   "./config.js", "./assets/logo-maryam-nawaz.jpg", "./privacy.html", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
