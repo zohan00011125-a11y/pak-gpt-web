@@ -184,7 +184,7 @@ function promptBar(id,ph){ return `<div class="prompt-bar"><span>✨</span><inpu
 const VIEWS = {
 dashboard(){
   const recent = state.projects.slice(0,4);
-  const guide = (state.settings.geminiKey||state.settings.apiKey) ? "" : `
+  const guide = (state.settings.geminiKey||state.settings.apiKey||(window.PAKGPT_CONFIG||{}).backendUrl) ? "" : `
     <div class="card" style="margin-bottom:22px;border-color:rgba(0,255,157,.55)">
       <div class="section-title" style="margin-top:0">🚀 ${t("liveOn")}</div>
       <p style="line-height:1.7;color:var(--muted)"><b>Step 1:</b> Tap the button below to open Google AI Studio, sign in with your Google account, tap <b>Get API key → Create API key</b> and copy the key.<br>
@@ -201,11 +201,52 @@ dashboard(){
       <div><b>🎁 25 December — A Gift for Pakistan!</b>
       <p>PAK GPT is a gift for the whole of Pakistan — with the CM Punjab Maryam Nawaz image logo. Chat, Image, Video, Voice and Learning, all in one app. Start completely free.</p></div>
     </div>`;
+  const hour=new Date().getHours();
+  const greet=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+  const sched=JSON.parse(localStorage.getItem("pakgpt_schedule")||"[]");
   $("#view").innerHTML = guide + gift + `
-    <div class="hero"><div class="globe"></div>
-      <h1>${t("welcome")} 👋<br>${t("create")}</h1>
-      <p>${t("ask")}</p>
-      ${promptBar("heroPrompt",t("describe"))}
+    <div class="assistant-wrap">
+      <div class="assistant-grid">
+        <div>
+          <div class="a-card"><h2 style="margin:0">Hello 👋</h2><p>What would you like to accomplish today?</p>
+            <h4>AI TOOLS</h4><div class="a-tools">
+              ${[["office","📄","Summarize"],["chat","🌐","Translate"],["office","✍️","Write"],["chat","📊","Analyze"],["image","🎨","Design"],["coding","</>","Code"]].map(([id,ic,tt])=>`<button data-go="${id}"><span>${ic}</span>${tt}</button>`).join("")}
+            </div></div>
+          <div class="a-card" style="margin-top:14px"><h4>SMART SHORTCUTS</h4><div class="a-short">
+            ${[["📝 Meeting Summary","Summarize my meeting notes: "],["✉️ Email Assistant","Draft a professional email about "],["🎓 Study Helper","Explain this topic simply: "],["🗓️ Plan My Day","Plan my day: "]].map(([tt,pr])=>`<button data-ask="${pr}">${tt} ›</button>`).join("")}
+          </div></div>
+          <div class="a-card" style="margin-top:14px"><h4>CONNECTED DEVICES</h4>
+            <div class="a-row"><span>📱 This Device</span><b style="color:#4ade80">● Online</b></div>
+            <div class="a-row"><span>🎧 AI Earbuds</span><span>—</span></div>
+            <div class="a-row"><span>⌚ Smart Watch</span><span>—</span></div>
+            <div class="a-row"><span>💻 Laptop</span><span>—</span></div>
+          </div>
+        </div>
+        <div class="a-card a-avatar"><h4>AI ASSISTANT</h4>
+          <div class="a-orb">🤖</div>
+          <div class="a-bubble">${greet}. How can I help you today?</div>
+          <div class="a-bubble" id="aAgenda">Here's your agenda for today. ${sched.length?("You have "+sched.length+" scheduled item(s)."):"No schedule yet — add one from Today's Schedule."}</div>
+          ${promptBar("heroPrompt",t("describe"))}
+          <div style="margin-top:14px"><button class="a-voice" id="aVoiceBtn" title="Tap to speak">🎤</button>
+          <div style="margin-top:6px;color:#93c5fd">Listening...<br><small>Tap to speak</small></div></div>
+        </div>
+        <div>
+          <div class="a-card"><h4>WEATHER</h4><div id="aWeather">Loading weather...</div></div>
+          <div class="a-card" style="margin-top:14px"><h4>AI INSIGHTS</h4>
+            <div class="a-row"><span>Projects created</span><b>${state.projects.length}</b></div>
+            <div class="a-row"><span>Chats</span><b>${(state.sessions||[]).length}</b></div>
+            <div class="a-row"><span>Credits</span><b>${state.credits}</b></div>
+            <div class="a-row"><span>Live AI</span><b style="color:#4ade80">● ON</b></div>
+          </div>
+          <div class="a-card" style="margin-top:14px"><h4>TODAY'S SCHEDULE</h4>
+            <div id="aSched">${sched.map(x=>`<div class="a-row"><span>${x.time}</span><span>${x.title}</span></div>`).join("")||"<p>No items yet.</p>"}</div>
+            <div class="btn-row"><button class="btn" id="aAddSched">＋ Add schedule</button></div>
+          </div>
+          <div class="a-card" style="margin-top:14px"><h4>TRENDING FOR YOU</h4><div class="a-short">
+            ${["AI in Everyday Life","The Future of Work","Mindful Productivity"].map(x=>`<button data-ask="Tell me about ${x}">📰 ${x}</button>`).join("")}
+          </div></div>
+        </div>
+      </div>
     </div>
     <div class="grid studios" id="mainStudios">
       ${STUDIOS.slice(0,4).map(([id,ic,tt,ss])=>`<button class="card" data-go="${id}"><div class="ic">${ic}</div><h3>${t(id)||tt}</h3><p>${ss}</p></button>`).join("")}
@@ -227,6 +268,15 @@ dashboard(){
       </div></div>
     </div>`;
   wireGo();
+  document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{ go("chat"); setTimeout(()=>{ $("#chatInput").value=b.dataset.ask; $("#chatInput").focus(); },60); });
+  const av=$("#aVoiceBtn"); if(av) av.onclick=()=>openLiveVoice();
+  const as=$("#aAddSched"); if(as) as.onclick=()=>{ const title=prompt("Schedule title?"); if(!title) return; const time=prompt("Time? (e.g. 14:00)","14:00")||""; const cur=JSON.parse(localStorage.getItem("pakgpt_schedule")||"[]"); cur.push({time,title}); localStorage.setItem("pakgpt_schedule",JSON.stringify(cur)); go("dashboard"); };
+  (async()=>{ const el=$("#aWeather"); if(!el) return;
+    const show=async(lat,lon,name)=>{ try{ const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max&forecast_days=5&timezone=auto`); const d=await r.json();
+      el.innerHTML=`<div>📍 ${name}</div><div class="a-temp">${Math.round(d.current.temperature_2m)}°</div><div>${d.daily.temperature_2m_max.map(x=>Math.round(x)+"°").join(" · ")}</div>`; }catch(e){ el.textContent="Weather unavailable"; } };
+    if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>show(p.coords.latitude,p.coords.longitude,"Your location"),()=>show(31.55,74.34,"Lahore"),{timeout:4000});
+    else show(31.55,74.34,"Lahore");
+  })();
   const send=()=>{ const v=$("#heroPrompt").value.trim(); if(!v) return;
     if(/video/i.test(v)) go("video"); else if(/image|tasveer|poster|photo/i.test(v)) go("image");
     else if(/voice|awaz|bol/i.test(v)) go("voice"); else { go("chat"); setTimeout(()=>{ $("#chatInput").value=v; sendChat(); },60); } };
