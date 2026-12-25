@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.pakgpt.app",
+    "sha256_cert_fingerprints": ["39:BB:64:39:A1:02:4B:91:00:2C:EA:ED:E8:94:A4:93:04:97:19:7F:02:C5:7B:60:87:91:C4:3A:D0:20:6A:BC"]
+  }
+}]

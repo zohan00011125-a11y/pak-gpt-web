@@ -1,0 +1,5 @@
+# PAK GPT — AdSense ads.txt
+# Jab aap ka AdSense account ban jaye, neeche wali line mein apna asal
+# Publisher ID lagayein (AdSense console -> Sites -> ads.txt mein exact line milegi).
+# Misal (ye line abhi comment hai, asal ID lagane par # hata dein):
+# google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0

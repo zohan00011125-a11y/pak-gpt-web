@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAK GPT — AI Creative &amp; Learning Platform</title>
+<meta name="description" content="PAK GPT: One Platform. Unlimited Intelligence. Think. Create. Build. Automate. Learn.">
+<meta name="theme-color" content="#02120a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand" data-nav="dashboard">
+      <img class="logo-img" src="assets/logo-maryam-nawaz.jpg" alt="CM Punjab Maryam Nawaz — PAK GPT logo">
+      <div><div class="brand-name">PAK <span>GPT</span></div><div class="brand-sub">AI Creative &amp; Learning Platform</div></div>
+    </div>
+    <div class="side-quick">
+      <button class="nav-item" id="sideNewChat"><span>✏️</span>New chat</button>
+      <button class="nav-item" data-nav="image"><span>🖼️</span>Images</button>
+      <button class="nav-item" data-nav="library"><span>📁</span>Library</button>
+      <button class="nav-item" data-nav="plugins"><span>🧩</span>Plugins</button>
+      <button class="nav-item" id="sideMore"><span>•••</span>More</button>
+    </div>
+    <div class="side-head"><span>Projects</span><button id="sideAddProject" title="New project folder">＋</button></div>
+    <div id="projectList" class="side-list"></div>
+    <div class="side-head"><span>Locked chats</span><button id="sideLockChat" title="Lock current chat with a PIN">🔒</button></div>
+    <div id="lockedList" class="side-list"></div>
+    <div class="side-head"><span>Recents</span></div>
+    <input id="recentSearch" class="side-search" placeholder="Search chats...">
+    <div id="recentList" class="side-list"></div>
+    <div class="side-head"><span>All tools</span></div>
+    <nav id="sideNav"></nav>
+    <button class="pro-card" data-nav="credits">
+      <span class="pro-crown">👑</span>
+      <span><b>Upgrade to Pro</b><small>Get more credits &amp; premium features</small></span>
+      <span class="pro-arrow">➜</span>
+    </button>
+  </aside>
+
+  <main id="main">
+    <header id="topbar">
+      <button id="hamburger" aria-label="Menu">☰</button>
+      <div class="brand mobile-brand" data-nav="dashboard">
+        <img class="logo-img" src="assets/logo-maryam-nawaz.jpg" alt="CM Punjab Maryam Nawaz — PAK GPT logo">
+        <div><div class="brand-name">PAK <span>GPT</span></div><div class="brand-sub">AI Creative &amp; Learning Platform</div></div>
+      </div>
+      <div class="lang-pills" id="langPills"></div>
+      <div class="top-actions">
+        <button id="installBtn" class="install-btn hidden">⬇ Install App</button>
+        <button class="credits-pill" data-nav="credits">◆ Credits: <b id="creditsBalance">500</b> <span class="plus">+</span></button>
+        <button class="icon-btn" data-nav="publish" title="Publish">🔔</button>
+        <button class="icon-btn" data-nav="settings" title="Profile / Settings">👤</button>
+        <span class="pro-pill">👑 Pro</span>
+      </div>
+    </header>
+    <section id="view"></section>
+    <footer class="foot">PAK GPT — One Platform. Unlimited Intelligence. · Think. Create. Build. Automate. Learn.</footer>
+  </main>
+
+  <nav id="bottomNav"></nav>
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
