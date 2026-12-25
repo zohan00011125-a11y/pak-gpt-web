@@ -1254,12 +1254,12 @@ function openLiveVoice(){
   d.querySelector("#liveStop").onclick=()=>{ stopped=true; try{rec&&rec.stop()}catch(e){} speechSynthesis.cancel(); status("Stopped. Tap Start to talk again."); };
   d.querySelector("[data-close]").onclick=()=>{ stopped=true; try{rec&&rec.stop()}catch(e){} speechSynthesis.cancel(); d.remove(); if(current==="chat") VIEWS.chat(); };
 }
-async function getAIReply(v){
+async function getAIReply(v,fresh){
   const tools=state.tools||{};
   if(state.settings.geminiKey){
     try{
       return await geminiChat(state.settings.geminiKey, state.settings.geminiModel||GEMINI_DEFAULT_MODEL,
-        state.chat.slice(-10), {think:tools.think,web:tools.web,deep:tools.deep,attachment:pendingAttachment});
+        (fresh?[{role:'user',text:v}]:state.chat.slice(-10)), {think:tools.think,web:tools.web,deep:tools.deep,attachment:pendingAttachment});
     }catch(e){ return "Gemini API error: "+e.message+"\n\nPlease check the key/model in Settings, or run the Connection Test."; }
   }
   if(state.settings.apiKey){
@@ -1282,7 +1282,7 @@ async function getAIReply(v){
   if(backendUrl){
     try{
       const r=await fetch(backendUrl.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({messages:state.chat.slice(-10).map(m=>({role:m.role==="user"?"user":"assistant",content:m.text}))})});
+        body:JSON.stringify({messages:(fresh?[{role:'user',text:v}]:state.chat.slice(-10)).map(m=>({role:m.role==="user"?"user":"assistant",content:m.text}))})});
       const d=await r.json().catch(()=>({}));
       if(r.ok && d.reply) return d.reply;
     }catch(e){ /* free engine try karo */ }
@@ -1318,7 +1318,7 @@ async function agentDo(v){
   // 1) Image
   if(/\b(image|tasveer|tasvir|photo|picture|poster|drawing|painting|wallpaper|logo)\b/.test(low) && /\b(banao|bana|create|generate|make|draw|chahiye|dikhao)\b/.test(low)){
     push("🧠 Samajh gaya — image banani hai.\n01 Prompt ✔  02 Reasoning: prompt behtar kar raha hoon...");
-    let fp=v; try{ const e=await getAIReply("Rewrite as one detailed English image prompt, reply ONLY prompt: "+v);
+    let fp=v; try{ const e=await getAIReply("Rewrite as one detailed English image prompt, reply ONLY prompt: "+v,true);
       if(e&&e.length>20&&!/demo|error/i.test(e)) fp=e.slice(0,900); }catch(_){}
     const img=await generateChatImage(fp);
     push("03 Image ready ✔\n🖼️ "+v+"\nPasand na aaye to bolo: dobara banao", img.length<900000?img:"");
@@ -1327,7 +1327,7 @@ async function agentDo(v){
   // 2) Code / website / app
   if(/\b(website|web site|app|code|calculator|game|landing page)\b/.test(low) && /\b(banao|bana|create|make|build|likho|chahiye)\b/.test(low)){
     push("🧠 Samajh gaya — code likhna hai.\n01 Plan ✔  02 Code likh raha hoon...");
-    const reply=await getAIReply("Write complete single-file HTML/CSS/JS for: "+v+". Reply ONLY code in one html code block, no explanation.");
+    const reply=await getAIReply("Write complete single-file HTML/CSS/JS for: "+v+". Reply ONLY code in one html code block, no explanation.",true);
     const code=reply.replace(/```html?/gi,"").replace(/```/g,"").trim();
     addProject(v.slice(0,42),"coding","💻",code.slice(0,2000));
     push("03 Code ready ✔ Coding Lab mein save kar diya hai — wahan Run/Preview aur Download hai.\n\n"+code.slice(0,1500));
@@ -1336,7 +1336,7 @@ async function agentDo(v){
   // 3) Video storyboard
   if(/\b(video|reel|short)\b/.test(low) && /\b(banao|bana|create|make|chahiye|script)\b/.test(low)){
     push("🧠 Samajh gaya — video plan chahiye.\n01 Idea ✔  02 Scenes bana raha hoon...");
-    const reply=await getAIReply("Make a scene-by-scene video storyboard with camera moves and voice-over lines for: "+v);
+    const reply=await getAIReply("Make a scene-by-scene video storyboard with camera moves and voice-over lines for: "+v,true);
     addProject(v.slice(0,42),"video","🎬",reply.slice(0,2000));
     push("03 Storyboard ready ✔ Video Studio mein save hai.\n\n"+reply);
     return true;
@@ -1344,7 +1344,7 @@ async function agentDo(v){
   // 4) Letter / email / CV / document
   if(/\b(letter|email|cv|resume|application|proposal|invoice|report)\b/.test(low) && /\b(likho|banao|bana|write|create|chahiye)\b/.test(low)){
     push("🧠 Samajh gaya — document likhna hai.\n01 Samajh ✔  02 Likh raha hoon...");
-    const reply=await getAIReply("Write a professional ready-to-use document for: "+v);
+    const reply=await getAIReply("Write a professional ready-to-use document for: "+v,true);
     addProject(v.slice(0,42),"office","💼",reply.slice(0,2000));
     push("03 Document ready ✔ AI Office mein save hai.\n\n"+reply);
     return true;
@@ -1352,7 +1352,7 @@ async function agentDo(v){
   // 5) Plan / schedule / study
   if(/\b(plan|schedule|timetable|study|parhai|routine)\b/.test(low) && /\b(banao|bana|make|create|chahiye|do)\b/.test(low)){
     push("🧠 Samajh gaya — plan banana hai.\n01 Goal ✔  02 Steps bana raha hoon...");
-    const reply=await getAIReply("Make a clear step-by-step practical plan for: "+v);
+    const reply=await getAIReply("Make a clear step-by-step practical plan for: "+v,true);
     push("03 Plan ready ✔\n\n"+reply);
     return true;
   }
