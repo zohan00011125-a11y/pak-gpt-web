@@ -1349,7 +1349,8 @@ async function installApp(){
 }
 $("#installBtn").onclick=installApp;
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
+  let __reloaded=false; navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!__reloaded){__reloaded=true; location.reload();} });
 }
 
 /* ---------- Google / Gmail Sign-In ---------- */
