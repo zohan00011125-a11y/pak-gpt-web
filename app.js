@@ -1042,6 +1042,14 @@ async function geminiImageGenerate(prompt){
   return "data:"+(part.inlineData.mimeType||"image/png")+";base64,"+part.inlineData.data;
 }
 async function generateChatImage(prompt){
+  const backendUrl=(window.PAKGPT_CONFIG||{}).backendUrl;
+  if(backendUrl){
+    const r=await fetch(backendUrl.replace(/\/$/,"")+"/api/image",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({prompt:enhancePrompt(prompt)})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.image) return d.image;
+    throw new Error((d.detail||("Image server error HTTP "+r.status))+"\n\nEnhanced prompt:\n"+enhancePrompt(prompt));
+  }
   const engine=state.settings.imageEngine||"auto";
   if(state.settings.geminiKey && engine!=="openai"){
     const errors=[];
@@ -1149,7 +1157,7 @@ async function getAIReply(v){
   }catch(e){ /* fall through to guidance below */ }
   const low=v.toLowerCase();
   if(/video/.test(low)) return "Open the AI Video Studio to make a video — it creates the storyboard, scenes and camera moves. Connect a video API key in Settings for the final render.";
-  if(/image|tasveer|poster|photo/.test(low)) return "In the AI Image Studio you can create a poster right now and download it as PNG. Add an API key in Settings for AI images.";
+  if(/image|tasveer|poster|photo/.test(low)) return "AI Image Studio mein ja kar prompt likhein — asal AI image banegi aur PNG download bhi hoga. Chat mein image ke liye neeche ＋ menu se Create image chunein.";
   if(/voice|awaz|bol/.test(low)) return "Write text in the Voice Studio and hear the voice-over right away. There is also a mic button for speech-to-text.";
   if(/seekh|learn|course|parh/.test(low)) return "The Learning Academy has courses in Programming, Marketing, Data Science, Design, Video Editing and Business — and your progress is saved.";
   if(/code|website|app/.test(low)) return "Write HTML/CSS/JavaScript in the Coding Lab, see a live preview and download the file.";
