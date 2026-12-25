@@ -1221,12 +1221,62 @@ async function getAIReply(v){
 }
 
 /* ---------- chat ---------- */
+
+/* ---------- PAK GPT Agent (Muse-style: samjho -> plan -> kaam karo -> result) ---------- */
+async function agentDo(v){
+  const low=v.toLowerCase();
+  const steps=[];
+  const push=(txt,img)=>{ state.chat.push({role:"ai",text:txt,img:img||""}); save(); if(current==="chat") VIEWS.chat(); };
+  // 1) Image
+  if(/\b(image|tasveer|tasvir|photo|picture|poster|drawing|painting|wallpaper|logo)\b/.test(low) && /\b(banao|bana|create|generate|make|draw|chahiye|dikhao)\b/.test(low)){
+    push("🧠 Samajh gaya — image banani hai.\n01 Prompt ✔  02 Reasoning: prompt behtar kar raha hoon...");
+    let fp=v; try{ const e=await getAIReply("Rewrite as one detailed English image prompt, reply ONLY prompt: "+v);
+      if(e&&e.length>20&&!/demo|error/i.test(e)) fp=e.slice(0,900); }catch(_){}
+    const img=await generateChatImage(fp);
+    push("03 Image ready ✔\n🖼️ "+v+"\nPasand na aaye to bolo: dobara banao", img.length<900000?img:"");
+    addProject(v.slice(0,42),"image","🖼️","Agent image: "+v); return true;
+  }
+  // 2) Code / website / app
+  if(/\b(website|web site|app|code|calculator|game|landing page)\b/.test(low) && /\b(banao|bana|create|make|build|likho|chahiye)\b/.test(low)){
+    push("🧠 Samajh gaya — code likhna hai.\n01 Plan ✔  02 Code likh raha hoon...");
+    const reply=await getAIReply("Write complete single-file HTML/CSS/JS for: "+v+". Reply ONLY code in one html code block, no explanation.");
+    const code=reply.replace(/```html?/gi,"").replace(/```/g,"").trim();
+    addProject(v.slice(0,42),"coding","💻",code.slice(0,2000));
+    push("03 Code ready ✔ Coding Lab mein save kar diya hai — wahan Run/Preview aur Download hai.\n\n"+code.slice(0,1500));
+    return true;
+  }
+  // 3) Video storyboard
+  if(/\b(video|reel|short)\b/.test(low) && /\b(banao|bana|create|make|chahiye|script)\b/.test(low)){
+    push("🧠 Samajh gaya — video plan chahiye.\n01 Idea ✔  02 Scenes bana raha hoon...");
+    const reply=await getAIReply("Make a scene-by-scene video storyboard with camera moves and voice-over lines for: "+v);
+    addProject(v.slice(0,42),"video","🎬",reply.slice(0,2000));
+    push("03 Storyboard ready ✔ Video Studio mein save hai.\n\n"+reply);
+    return true;
+  }
+  // 4) Letter / email / CV / document
+  if(/\b(letter|email|cv|resume|application|proposal|invoice|report)\b/.test(low) && /\b(likho|banao|bana|write|create|chahiye)\b/.test(low)){
+    push("🧠 Samajh gaya — document likhna hai.\n01 Samajh ✔  02 Likh raha hoon...");
+    const reply=await getAIReply("Write a professional ready-to-use document for: "+v);
+    addProject(v.slice(0,42),"office","💼",reply.slice(0,2000));
+    push("03 Document ready ✔ AI Office mein save hai.\n\n"+reply);
+    return true;
+  }
+  // 5) Plan / schedule / study
+  if(/\b(plan|schedule|timetable|study|parhai|routine)\b/.test(low) && /\b(banao|bana|make|create|chahiye|do)\b/.test(low)){
+    push("🧠 Samajh gaya — plan banana hai.\n01 Goal ✔  02 Steps bana raha hoon...");
+    const reply=await getAIReply("Make a clear step-by-step practical plan for: "+v);
+    push("03 Plan ready ✔\n\n"+reply);
+    return true;
+  }
+  return false;
+}
+
 async function sendChat(){
   const inp=$("#chatInput"), v=inp.value.trim();
   if(!v && !pendingAttachment) return;
   const tools=state.tools||{};
   const wantsImage=/\b(image|tasveer|tasvir|photo|picture|poster|drawing|painting|wallpaper|logo)\b/i.test(v) && /\b(banao|bana|bana do|bana dein|create|generate|make|draw|chahiye|dikhao|show)\b/i.test(v);
-  const isImage=!!tools.image||wantsImage;
+  const isImage=!!tools.image;
   if(!spend(isImage?COSTS.image:COSTS.chat, isImage?"AI image (chat)":"AI chat")) return;
   inp.value="";
   const attach=pendingAttachment; pendingAttachment=null;
@@ -1245,6 +1295,8 @@ async function sendChat(){
     save(); if(current==="chat") VIEWS.chat(); buildNav(); return;
   }
   pendingAttachment=attach;
+  try{ if(!attach && await agentDo(v)){ pendingAttachment=null; buildNav(); return; } }catch(e){
+    state.chat.push({role:"ai",text:"❌ Kaam mein error: "+e.message}); save(); if(current==="chat") VIEWS.chat(); buildNav(); return; }
   const reply=await getAIReply(v||userText);
   pendingAttachment=null;
   state.chat.push({role:"ai",text:reply}); save();
