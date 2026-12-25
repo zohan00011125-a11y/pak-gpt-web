@@ -1126,6 +1126,16 @@ async function getAIReply(v){
       return d.choices?.[0]?.message?.content || "Error: no reply received";
     }catch(e){ return "Network/API error: "+e.message; }
   }
+  // PAK GPT backend (key server par hai) — sab se pehle ye try hota hai
+  const backendUrl=(window.PAKGPT_CONFIG||{}).backendUrl;
+  if(backendUrl){
+    try{
+      const r=await fetch(backendUrl.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({messages:state.chat.slice(-10).map(m=>({role:m.role==="user"?"user":"assistant",content:m.text}))})});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok && d.reply) return d.reply;
+    }catch(e){ /* free engine try karo */ }
+  }
   // Free AI engine (no key needed) — real answers out of the box.
   // A personal Gemini key in Settings still takes priority (faster, higher limits).
   try{
