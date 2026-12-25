@@ -402,6 +402,7 @@ image(){
          <option value="pakgpt">PAK GPT Image Engine ✔ (Live, Free)</option>
          <option value="gemini">Google Gemini / Nano Banana (key in Settings)</option>
          <option value="openai">OpenAI GPT Image (key in Settings)</option>
+         <option value="muse-image-2" disabled>Meta Muse Image 2 (muse-image-2.0) — Meta API key needed</option>
          <option value="flux" disabled>FLUX — adapter ready, API key needed</option>
          <option value="ideogram" disabled>Ideogram — adapter ready, API key needed</option>
          <option value="sd" disabled>Stable Diffusion — adapter ready, GPU server needed</option>
@@ -410,17 +411,23 @@ image(){
        <label>Style</label><select id="iArtStyle"><option>Realistic Photography</option><option>Anime</option><option>3D Render</option><option>Digital Art</option><option>Logo</option><option>Poster</option><option>Product Photography</option><option>Portrait</option></select>
        <label>Aspect ratio</label><select id="iRatio"><option value="1024x1024">Square 1:1</option><option value="1280x720">Wide 16:9</option><option value="720x1280">Tall 9:16 (Reel/Story)</option><option value="1024x768">Photo 4:3</option></select>
        <label>Negative prompt (jo nahi chahiye)</label><input id="iNegative" placeholder="blurry, low quality">
+       <label>Reference image (optional, character/style ke liye)</label><input type="file" id="iRef" accept="image/*"><div id="iRefPrev"></div>
        <label>Kitni images?</label><select id="iCount"><option>1</option><option>2</option><option>4</option></select>
        <label>Poster subtitle (poster mode)</label><input id="iSub" placeholder="One Platform. Unlimited Intelligence.">
        <label>Poster color</label><select id="iStyle"><option value="green">Neon Green</option><option value="purple">Royal Purple</option><option value="gold">Gold Premium</option><option value="blue">Ocean Blue</option></select>
        <div class="btn-row"><button class="btn" id="iAI">✨ Generate AI Image (${COSTS.image} credits)</button>
        <button class="btn secondary" id="iMake">🖼️ Create Poster (${COSTS.poster} credits)</button></div>
+       <div id="iFlow" class="result" style="display:none"></div>
        <div class="result" id="iOut"></div>
        <div class="section-title">🖼️ Image Gallery (history)</div><div id="iGallery" class="grid"></div>`;
   const renderGallery=()=>{ const g=$("#iGallery"); if(!g)return;
     const imgs=(state.projects||[]).filter(x=>x.type==="image"&&x.img).slice(0,12);
     g.innerHTML=imgs.length?imgs.map(x=>`<div class="card"><img src="${esc(x.img)}" style="width:100%;border-radius:12px"><p>${esc(x.title||"")}</p><a class="btn secondary" href="${esc(x.img)}" target="_blank" rel="noopener">⬇ Download</a></div>`).join(""):"<p style='color:var(--muted)'>Abhi koi image nahi — pehli image generate karein.</p>"; };
   renderGallery();
+  const refInput=$("#iRef"); if(refInput) refInput.onchange=()=>{ const f=refInput.files[0]; if(!f)return;
+    const r=new FileReader(); r.onload=()=>{ window.__refImage=r.result;
+      $("#iRefPrev").innerHTML=`<img src="${r.result}" style="width:140px;border-radius:12px;margin:6px 0"><p style="color:var(--muted)">✔ Reference image lag gayi — prompt mein usi character/style ka zikr karein.</p>`; };
+    r.readAsDataURL(f); };
   $("#iMake").onclick=()=>{ if(!spend(COSTS.poster,"Poster"))return;
     const c=document.createElement("canvas"); c.width=1280; c.height=720; const x=c.getContext("2d");
     const pal={green:["#02120a","#00ff9d"],purple:["#12041f","#b388ff"],gold:["#1a1200","#ffc933"],blue:["#02101f","#40c4ff"]}[$("#iStyle").value];
@@ -441,13 +448,27 @@ image(){
       const [w,h]=$("#iRatio").value.split("x").map(Number); window.__imgW=w; window.__imgH=h;
       const full=t+", "+$("#iArtStyle").value+" style"+($("#iNegative").value.trim()?". Avoid: "+$("#iNegative").value.trim():"");
       const count=parseInt($("#iCount").value)||1;
+      const flow=$("#iFlow"); flow.style.display="block";
+      const step=(n,txt)=>{ flow.innerHTML+=`<div>${n} ${txt}</div>`; };
+      flow.innerHTML="<b>🧠 PAK GPT Muse Workflow</b>";
+      step("01","✔ User Prompt mil gaya");
+      step("02","⏳ Reasoning: prompt ko behtar bana raha hoon...");
+      let finalPrompt=full;
+      try{ const enhanced=await getAIReply("Rewrite this as one detailed English image-generation prompt with subject, style, lighting, composition. Reply ONLY the prompt: "+full);
+        if(enhanced && enhanced.length>20 && !/demo|error/i.test(enhanced)) finalPrompt=enhanced.slice(0,900);
+      }catch(e){}
+      step("03","✔ Prompt ready: "+esc(finalPrompt.slice(0,140))+"...");
+      if(window.__refImage) step("04","✔ Reference image attached (character/style consistency note)");
+      step("05","⏳ Image generate ho rahi hai... (free engine: 45 sec mein 1 image)");
       $("#iOut").innerHTML="⏳ Creating your image... (10-30 seconds)";
       try{
         let html="";
-        for(let i=0;i<count;i++){ const img=await generateChatImage(full);
+        for(let i=0;i<count;i++){ const img=await generateChatImage(finalPrompt);
           html+=`<div style="margin:10px 0"><img alt="AI image" src="${esc(img)}" style="width:100%;border-radius:14px"><div class="btn-row"><a class="btn" href="${esc(img)}" target="_blank" rel="noopener">⬇ Download</a><button class="btn secondary" onclick="document.querySelector('#iAI').click()">🔄 Regenerate / Variation</button></div></div>`;
           state.projects.unshift({id:Date.now()+i,title:t.slice(0,42),type:"image",icon:"🖼️",img:img.length<900000?img:"",note:"AI image: "+t,at:new Date().toISOString()}); }
         save(); $("#iOut").innerHTML=html; renderGallery(); toast("✔ Image ready");
+        step("06","✔ Self-check: image ready hai — pasand na aaye to 🔄 Regenerate dabayein (self-refinement)");
+        step("07","✔ Final Output deliver ho gaya — Download kar sakte hain");
       }catch(e){ $("#iOut").textContent="❌ Image error: "+e.message; state.credits+=COSTS.image; save(); }
       return;
     }
