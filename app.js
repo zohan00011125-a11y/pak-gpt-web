@@ -396,13 +396,31 @@ video(){
 },
 
 image(){
-  $("#view").innerHTML = head("AI <span class='g'>Image</span> Studio","Posters and thumbnails are created right now and download as PNG. For AI image generation, add an image API key in Settings.")
-    + `<label>Poster title</label><input id="iTitle" placeholder="Example: PAK GPT Launch">
-       <label>Subtitle</label><input id="iSub" placeholder="One Platform. Unlimited Intelligence.">
-       <label>Style</label><select id="iStyle"><option value="green">Neon Green</option><option value="purple">Royal Purple</option><option value="gold">Gold Premium</option><option value="blue">Ocean Blue</option></select>
-       <div class="btn-row"><button class="btn" id="iMake">🖼️ Create Poster (${COSTS.poster} credits)</button>
-       <button class="btn secondary" id="iAI">✨ AI Image (${COSTS.image} credits)</button></div>
-       <div class="result" id="iOut"></div>`;
+  $("#view").innerHTML = head("AI <span class='g'>Image</span> Studio","Advanced AI image generation — prompt likhein, model/style/size chunein, asal image banegi. Koi key nahi chahiye.")
+    + `<label>Image prompt</label><textarea id="iTitle" rows="3" placeholder="Example: A realistic red apple on a wooden table, soft light"></textarea>
+       <label>Model</label><select id="iModel">
+         <option value="pakgpt">PAK GPT Image Engine ✔ (Live, Free)</option>
+         <option value="gemini">Google Gemini / Nano Banana (key in Settings)</option>
+         <option value="openai">OpenAI GPT Image (key in Settings)</option>
+         <option value="flux" disabled>FLUX — adapter ready, API key needed</option>
+         <option value="ideogram" disabled>Ideogram — adapter ready, API key needed</option>
+         <option value="sd" disabled>Stable Diffusion — adapter ready, GPU server needed</option>
+         <option value="midjourney" disabled>Midjourney — no official public API</option>
+         <option value="firefly" disabled>Adobe Firefly — enterprise API needed</option></select>
+       <label>Style</label><select id="iArtStyle"><option>Realistic Photography</option><option>Anime</option><option>3D Render</option><option>Digital Art</option><option>Logo</option><option>Poster</option><option>Product Photography</option><option>Portrait</option></select>
+       <label>Aspect ratio</label><select id="iRatio"><option value="1024x1024">Square 1:1</option><option value="1280x720">Wide 16:9</option><option value="720x1280">Tall 9:16 (Reel/Story)</option><option value="1024x768">Photo 4:3</option></select>
+       <label>Negative prompt (jo nahi chahiye)</label><input id="iNegative" placeholder="blurry, low quality">
+       <label>Kitni images?</label><select id="iCount"><option>1</option><option>2</option><option>4</option></select>
+       <label>Poster subtitle (poster mode)</label><input id="iSub" placeholder="One Platform. Unlimited Intelligence.">
+       <label>Poster color</label><select id="iStyle"><option value="green">Neon Green</option><option value="purple">Royal Purple</option><option value="gold">Gold Premium</option><option value="blue">Ocean Blue</option></select>
+       <div class="btn-row"><button class="btn" id="iAI">✨ Generate AI Image (${COSTS.image} credits)</button>
+       <button class="btn secondary" id="iMake">🖼️ Create Poster (${COSTS.poster} credits)</button></div>
+       <div class="result" id="iOut"></div>
+       <div class="section-title">🖼️ Image Gallery (history)</div><div id="iGallery" class="grid"></div>`;
+  const renderGallery=()=>{ const g=$("#iGallery"); if(!g)return;
+    const imgs=(state.projects||[]).filter(x=>x.type==="image"&&x.img).slice(0,12);
+    g.innerHTML=imgs.length?imgs.map(x=>`<div class="card"><img src="${esc(x.img)}" style="width:100%;border-radius:12px"><p>${esc(x.title||"")}</p><a class="btn secondary" href="${esc(x.img)}" target="_blank" rel="noopener">⬇ Download</a></div>`).join(""):"<p style='color:var(--muted)'>Abhi koi image nahi — pehli image generate karein.</p>"; };
+  renderGallery();
   $("#iMake").onclick=()=>{ if(!spend(COSTS.poster,"Poster"))return;
     const c=document.createElement("canvas"); c.width=1280; c.height=720; const x=c.getContext("2d");
     const pal={green:["#02120a","#00ff9d"],purple:["#12041f","#b388ff"],gold:["#1a1200","#ffc933"],blue:["#02101f","#40c4ff"]}[$("#iStyle").value];
@@ -416,8 +434,24 @@ image(){
     const out=$("#iOut"); out.innerHTML=""; out.appendChild(c);
     const a=document.createElement("a"); a.className="btn"; a.textContent="⬇ PNG Download"; a.href=c.toDataURL("image/png"); a.download="pak-gpt-poster.png"; out.appendChild(a);
     addProject($("#iTitle").value||"Poster","image","🖼️","Poster created (PNG download)"); };
-  $("#iAI").onclick=async()=>{ const t=$("#iTitle").value.trim(); if(!t) return toast("Please write an image prompt/title first.");
-    if(!state.settings.apiKey && !state.settings.geminiKey){ toast("Add an API key in Settings for AI images."); return go("settings"); }
+  $("#iAI").onclick=async()=>{ const t=$("#iTitle").value.trim(); if(!t) return toast("Please write an image prompt first.");
+    const model=$("#iModel").value;
+    if(model==="pakgpt" || ((window.PAKGPT_CONFIG||{}).backendUrl && !state.settings.apiKey && !state.settings.geminiKey)){
+      if(!spend(COSTS.image,"AI image"))return;
+      const [w,h]=$("#iRatio").value.split("x").map(Number); window.__imgW=w; window.__imgH=h;
+      const full=t+", "+$("#iArtStyle").value+" style"+($("#iNegative").value.trim()?". Avoid: "+$("#iNegative").value.trim():"");
+      const count=parseInt($("#iCount").value)||1;
+      $("#iOut").innerHTML="⏳ Creating your image... (10-30 seconds)";
+      try{
+        let html="";
+        for(let i=0;i<count;i++){ const img=await generateChatImage(full);
+          html+=`<div style="margin:10px 0"><img alt="AI image" src="${esc(img)}" style="width:100%;border-radius:14px"><div class="btn-row"><a class="btn" href="${esc(img)}" target="_blank" rel="noopener">⬇ Download</a><button class="btn secondary" onclick="document.querySelector('#iAI').click()">🔄 Regenerate / Variation</button></div></div>`;
+          state.projects.unshift({id:Date.now()+i,title:t.slice(0,42),type:"image",icon:"🖼️",img:img.length<900000?img:"",note:"AI image: "+t,at:new Date().toISOString()}); }
+        save(); $("#iOut").innerHTML=html; renderGallery(); toast("✔ Image ready");
+      }catch(e){ $("#iOut").textContent="❌ Image error: "+e.message; state.credits+=COSTS.image; save(); }
+      return;
+    }
+    if(!state.settings.apiKey && !state.settings.geminiKey){ toast("Is model ke liye Settings mein API key lagayein, ya PAK GPT Image Engine chunein."); return go("settings"); }
     if(!spend(COSTS.image,"AI image"))return; $("#iOut").textContent="Creating your image...";
     if(!state.settings.apiKey && state.settings.geminiKey){
       try{
@@ -1045,7 +1079,7 @@ async function generateChatImage(prompt){
   const backendUrl=(window.PAKGPT_CONFIG||{}).backendUrl;
   if(backendUrl){
     const r=await fetch(backendUrl.replace(/\/$/,"")+"/api/image",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({prompt:enhancePrompt(prompt)})});
+      body:JSON.stringify({prompt:enhancePrompt(prompt),width:window.__imgW||1024,height:window.__imgH||1024})});
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d.image) return d.image;
     throw new Error((d.detail||("Image server error HTTP "+r.status))+"\n\nEnhanced prompt:\n"+enhancePrompt(prompt));
