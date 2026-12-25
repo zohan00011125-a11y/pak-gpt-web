@@ -251,10 +251,10 @@ chat(){
     pendingAttachment?`<span class="mode-chip">📎 ${esc(pendingAttachment.name)} <button data-mode-off="attach">✕</button></span>`:""
   ].join("");
   $("#view").innerHTML = head("AI <span class='g'>Chat</span>","Ask anything in English. Add your AI API key in Settings for live AI answers; without it, the built-in assistant will guide you.")
-    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "⚠️ Live AI OFF (demo mode) — neeche key paste karein"}</span>`
+    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "🟢 Live AI ON (Free) — apni Gemini key lagayein to aur tez + unlimited"}</span>`
     + ((state.settings.geminiKey||state.settings.apiKey) ? "" : `
       <div class="card" style="margin:12px 0;border-color:rgba(0,255,170,.45)">
-        <div class="section-title" style="margin-top:0">⚡ Live AI ON karein — sirf 1 minute, bilkul free</div>
+        <div class="section-title" style="margin-top:0">⚡ Apni Gemini key lagayein — tez + unlimited (optional)</div>
         <p style="margin:6px 0">Apni Gemini key (AQ... wali) yahan paste karein, automatic connect ho jayega. Key sirf aap ke browser mein save hoti hai.</p>
         <input id="chatGuideKey" type="password" placeholder="AQ... / AIza..." style="width:100%">
         <div class="btn-row"><button class="btn" id="chatGuideGo">⚡ 1-Click Live AI On</button>
@@ -1126,6 +1126,17 @@ async function getAIReply(v){
       return d.choices?.[0]?.message?.content || "Error: no reply received";
     }catch(e){ return "Network/API error: "+e.message; }
   }
+  // Free AI engine (no key needed) — real answers out of the box.
+  // A personal Gemini key in Settings still takes priority (faster, higher limits).
+  try{
+    const hist=state.chat.slice(-6).map(m=>(m.role==="user"?"User: ":"PAK GPT: ")+m.text).join("\n");
+    const prompt="You are PAK GPT, a helpful AI assistant. Reply in the user's language (Roman Urdu if they write Roman Urdu).\n"+hist+"\nUser: "+v+"\nPAK GPT:";
+    const r=await fetch("https://text.pollinations.ai/"+encodeURIComponent(prompt)+"?model=openai");
+    const txt=(await r.text()).trim();
+    if(r.ok && txt && !/Free limit reached/i.test(txt)) return txt;
+    if(/Free limit reached/i.test(txt))
+      return "Free AI ki aaj ki limit khatam ho gayi hai. Apni free Gemini key upar wale box mein paste kar dein — phir unlimited Live AI chalega, bina kisi limit ke.";
+  }catch(e){ /* fall through to guidance below */ }
   const low=v.toLowerCase();
   if(/video/.test(low)) return "Open the AI Video Studio to make a video — it creates the storyboard, scenes and camera moves. Connect a video API key in Settings for the final render.";
   if(/image|tasveer|poster|photo/.test(low)) return "In the AI Image Studio you can create a poster right now and download it as PNG. Add an API key in Settings for AI images.";
