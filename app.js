@@ -9,14 +9,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const SECTIONS = [
   ["dashboard","🏠","Home"],["chat","💬","AI Chat"],["video","🎬","AI Video"],["image","🖼️","AI Image"],
   ["voice","🎙️","AI Voice"],["music","🎵","AI Music"],["avatar","👑","Avatar"],["academy","🎓","Learning Academy"],
-  ["coding","</>","Coding Lab"],["office","💼","AI Office"],["autopilot","🚀","Autopilot"],
+  ["canvas","🎨","Canvas AI"],["coding","</>","Coding Lab"],["office","💼","AI Office"],["autopilot","🚀","Autopilot"],
   ["library","📁","Project Library"],["credits","◆","Credits & Plans"],["settings","⚙️","Settings / API"],["publish","🌐","Publish"]
 ];
 const STUDIOS = [
   ["chat","💬","AI Chat","Smart Chat with AI"],["video","🎬","AI Video","Generate Videos"],
   ["image","🖼️","AI Image","Create Images"],["voice","🎙️","AI Voice","Clone & Generate"],
   ["music","🎵","AI Music","Create Music"],["academy","🎓","Learning Academy","Learn with AI"],
-  ["coding","💻","Coding Lab","Code Smarter"],["office","💼","AI Office","Work Efficiently"],
+  ["canvas","🎨","Canvas AI","Draw + AI"],["coding","💻","Coding Lab","Code Smarter"],["office","💼","AI Office","Work Efficiently"],
   ["autopilot","🤖","Autopilot","Let AI Work"],["library","📁","Project Library","Explore Projects"]
 ];
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -497,6 +497,62 @@ image(){
       $("#iOut").innerHTML=`<img alt="AI image" src="${b64?"data:image/png;base64,"+b64:url}">`;
       addProject(t.slice(0,42),"image","🖼️","AI image: "+t);
     }catch(e){ $("#iOut").textContent="Error: "+e.message; state.credits+=COSTS.image; save(); } };
+},
+
+canvas(){
+  $("#view").innerHTML = head("Canvas <span class='g'>AI</span>","Draw karein, likhein, design banayein — phir AI se asal image mein badlein. Sketch-to-Image, poster, logo sab yahin.")
+    + `<div class="btn-row">
+         <input type="color" id="cvColor" value="#00ff9d" style="width:56px;height:44px">
+         <select id="cvSize"><option value="3">Brush chhota</option><option value="6" selected>Brush darmiyana</option><option value="14">Brush bara</option></select>
+         <button class="btn secondary" id="cvEraser">🧽 Eraser</button>
+         <button class="btn secondary" id="cvUndo">↩ Undo</button>
+         <button class="btn secondary" id="cvClear">🗑 Clear</button></div>
+       <canvas id="cvBoard" width="1024" height="640" style="width:100%;background:#0a0f0d;border:2px solid var(--green,#00ff9d);border-radius:16px;touch-action:none;cursor:crosshair"></canvas>
+       <label>Text add karein</label><div class="btn-row"><input id="cvText" placeholder="PAK GPT" style="flex:1"><button class="btn secondary" id="cvAddText">➕ Text Lagao</button></div>
+       <label>AI ko batayein ye sketch kya hai (Sketch-to-Image)</label>
+       <input id="cvPrompt" placeholder="Example: a green sports car, realistic">
+       <div class="btn-row">
+         <button class="btn" id="cvAI">✨ AI Image Banao (${COSTS.image} credits)</button>
+         <button class="btn secondary" id="cvDownload">⬇ PNG Download</button>
+         <button class="btn secondary" id="cvSave">💾 Library Mein Save</button></div>
+       <div class="result" id="cvOut"></div>`;
+  const cv=$("#cvBoard"), x=cv.getContext("2d");
+  x.fillStyle="#0a0f0d"; x.fillRect(0,0,1024,640);
+  x.fillStyle="#00ff9d"; x.font="900 44px system-ui"; x.fillText("PAK GPT Canvas AI",36,64);
+  let drawing=false,last=null,erasing=false; const history=[];
+  const snap=()=>{ history.push(cv.toDataURL()); if(history.length>20)history.shift(); };
+  const pos=e=>{ const r=cv.getBoundingClientRect(); const t=e.touches?e.touches[0]:e;
+    return {x:(t.clientX-r.left)*1024/r.width, y:(t.clientY-r.top)*640/r.height}; };
+  const start=e=>{ e.preventDefault(); snap(); drawing=true; last=pos(e); };
+  const move=e=>{ if(!drawing)return; e.preventDefault(); const p=pos(e);
+    x.strokeStyle=erasing?"#0a0f0d":$("#cvColor").value; x.lineWidth=+$("#cvSize").value*(erasing?3:1);
+    x.lineCap="round"; x.beginPath(); x.moveTo(last.x,last.y); x.lineTo(p.x,p.y); x.stroke(); last=p; };
+  const end=()=>drawing=false;
+  cv.addEventListener("mousedown",start); cv.addEventListener("mousemove",move);
+  cv.addEventListener("mouseup",end); cv.addEventListener("mouseleave",end);
+  cv.addEventListener("touchstart",start,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+  cv.addEventListener("touchend",end);
+  $("#cvEraser").onclick=()=>{ erasing=!erasing; toast(erasing?"🧽 Eraser ON":"✏️ Brush ON"); };
+  $("#cvClear").onclick=()=>{ snap(); x.fillStyle="#0a0f0d"; x.fillRect(0,0,1024,640); };
+  $("#cvUndo").onclick=()=>{ const h=history.pop(); if(!h)return toast("Undo ke liye kuch nahi");
+    const img=new Image(); img.onload=()=>{ x.clearRect(0,0,1024,640); x.drawImage(img,0,0); }; img.src=h; };
+  $("#cvAddText").onclick=()=>{ const t=$("#cvText").value.trim(); if(!t)return toast("Pehle text likhein");
+    snap(); x.fillStyle=$("#cvColor").value; x.font="900 64px system-ui"; x.fillText(t,60,340); };
+  $("#cvDownload").onclick=()=>{ const a=document.createElement("a"); a.href=cv.toDataURL("image/png");
+    a.download="pak-gpt-canvas.png"; a.click(); toast("⬇ Canvas download ho gaya"); };
+  $("#cvSave").onclick=()=>{ addProject("Canvas design","image","🎨","Canvas AI design saved");
+    state.projects[0].img=cv.toDataURL("image/png"); save(); toast("✔ Library mein save ho gaya"); };
+  $("#cvAI").onclick=async()=>{ const t=$("#cvPrompt").value.trim();
+    if(!t) return toast("Pehle batayein sketch kya hai — maslan: a green sports car");
+    if(!spend(COSTS.image,"Canvas AI image"))return;
+    $("#cvOut").innerHTML="🧠 Sketch samajh raha hoon... ⏳ AI image ban rahi hai (45 sec mein 1 free image)";
+    try{ let fp=t; try{ const e=await getAIReply("Rewrite as one detailed English image prompt, reply ONLY prompt: "+t);
+        if(e&&e.length>20&&!/demo|error/i.test(e)) fp=e.slice(0,900); }catch(_){}
+      const img=await generateChatImage(fp);
+      $("#cvOut").innerHTML=`<img src="${esc(img)}" style="width:100%;border-radius:14px"><div class="btn-row"><a class="btn" href="${esc(img)}" target="_blank" rel="noopener">⬇ Download</a></div>`;
+      state.projects.unshift({id:Date.now(),title:t.slice(0,42),type:"image",icon:"🎨",img:img.length<900000?img:"",note:"Canvas AI: "+t,at:new Date().toISOString()}); save();
+      toast("✔ AI image ready");
+    }catch(e){ $("#cvOut").textContent="❌ Error: "+e.message; state.credits+=COSTS.image; save(); } };
 },
 
 voice(){
