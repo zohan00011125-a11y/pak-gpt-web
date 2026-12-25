@@ -581,7 +581,7 @@ advanced(){
       study:"Act as patient tutor. Explain simply with examples, then 3 practice questions.",
       urdu:"Reply in easy Roman Urdu, simple words, friendly tone."};
     $("#advOut").textContent="🧠 Soch raha hoon... detailed jawab aa raha hai";
-    try{ const reply=await getAIReply(modes[$("#advMode").value]+" Length: "+$("#advLen").value+". Question: "+q);
+    try{ const reply=await getAIReply(modes[$("#advMode").value]+" Length: "+$("#advLen").value+". Question: "+q,true);
       $("#advOut").textContent=reply;
       addProject(q.slice(0,42),"advanced","🧠",reply.slice(0,2000));
     }catch(e){ $("#advOut").textContent="❌ Error: "+e.message; state.credits+=COSTS.chat; save(); } };
