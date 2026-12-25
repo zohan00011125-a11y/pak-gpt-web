@@ -1170,7 +1170,8 @@ async function sendChat(){
   const inp=$("#chatInput"), v=inp.value.trim();
   if(!v && !pendingAttachment) return;
   const tools=state.tools||{};
-  const isImage=!!tools.image;
+  const wantsImage=/\b(image|tasveer|tasvir|photo|picture|poster|drawing|painting|wallpaper|logo)\b/i.test(v) && /\b(banao|bana|bana do|bana dein|create|generate|make|draw|chahiye|dikhao|show)\b/i.test(v);
+  const isImage=!!tools.image||wantsImage;
   if(!spend(isImage?COSTS.image:COSTS.chat, isImage?"AI image (chat)":"AI chat")) return;
   inp.value="";
   const attach=pendingAttachment; pendingAttachment=null;
