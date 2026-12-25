@@ -9,14 +9,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const SECTIONS = [
   ["dashboard","🏠","Home"],["chat","💬","AI Chat"],["video","🎬","AI Video"],["image","🖼️","AI Image"],
   ["voice","🎙️","AI Voice"],["music","🎵","AI Music"],["avatar","👑","Avatar"],["academy","🎓","Learning Academy"],
-  ["canvas","🎨","Canvas AI"],["coding","</>","Coding Lab"],["office","💼","AI Office"],["autopilot","🚀","Autopilot"],
+  ["canvas","🎨","Canvas AI"],["advanced","🧠","Advanced AI"],["coding","</>","Coding Lab"],["office","💼","AI Office"],["autopilot","🚀","Autopilot"],
   ["library","📁","Project Library"],["credits","◆","Credits & Plans"],["settings","⚙️","Settings / API"],["publish","🌐","Publish"]
 ];
 const STUDIOS = [
   ["chat","💬","AI Chat","Smart Chat with AI"],["video","🎬","AI Video","Generate Videos"],
   ["image","🖼️","AI Image","Create Images"],["voice","🎙️","AI Voice","Clone & Generate"],
   ["music","🎵","AI Music","Create Music"],["academy","🎓","Learning Academy","Learn with AI"],
-  ["canvas","🎨","Canvas AI","Draw + AI"],["coding","💻","Coding Lab","Code Smarter"],["office","💼","AI Office","Work Efficiently"],
+  ["canvas","🎨","Canvas AI","Draw + AI"],["advanced","🧠","Advanced AI","Think Deep"],["coding","💻","Coding Lab","Code Smarter"],["office","💼","AI Office","Work Efficiently"],
   ["autopilot","🤖","Autopilot","Let AI Work"],["library","📁","Project Library","Explore Projects"]
 ];
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -553,6 +553,38 @@ canvas(){
       state.projects.unshift({id:Date.now(),title:t.slice(0,42),type:"image",icon:"🎨",img:img.length<900000?img:"",note:"Canvas AI: "+t,at:new Date().toISOString()}); save();
       toast("✔ AI image ready");
     }catch(e){ $("#cvOut").textContent="❌ Error: "+e.message; state.credits+=COSTS.image; save(); } };
+},
+
+advanced(){
+  const t=state.tools||{};
+  $("#view").innerHTML = head("Advanced <span class='g'>AI</span>","Deep thinking, research aur expert mode — mushkil sawalon ke liye. Mode chunein, sawal likhein, detailed jawab payein.")
+    + `<label>Expert mode</label><select id="advMode">
+         <option value="think">🧠 Deep Thinking — step by step reasoning</option>
+         <option value="research">🔎 Deep Research — detailed report</option>
+         <option value="code">💻 Code Expert</option>
+         <option value="business">💼 Business Advisor</option>
+         <option value="study">🎓 Study Tutor</option>
+         <option value="urdu">🇵🇰 Urdu / Roman Urdu Expert</option></select>
+       <label>Jawab ki lambai</label><select id="advLen"><option>Short</option><option selected>Medium</option><option>Detailed</option></select>
+       <label>Apna sawal / kaam likhein</label>
+       <textarea id="advQ" rows="4" placeholder="Example: Pakistan mein online business shuru karne ka complete plan do"></textarea>
+       <div class="btn-row"><button class="btn" id="advGo">🧠 Advanced Jawab Do (${COSTS.chat} credits)</button>
+       <button class="btn secondary" id="advChat">💬 Chat Mein Kholo</button></div>
+       <div class="result" id="advOut"></div>`;
+  $("#advChat").onclick=()=>go("chat");
+  $("#advGo").onclick=async()=>{ const q=$("#advQ").value.trim(); if(!q)return toast("Pehle sawal likhein");
+    if(!spend(COSTS.chat,"Advanced AI"))return;
+    const modes={think:"Think step by step carefully, show reasoning, then final answer.",
+      research:"Write a detailed research report with headings, facts, pros/cons and conclusion.",
+      code:"Act as senior software engineer. Give correct code with explanation.",
+      business:"Act as business advisor for Pakistan market. Give practical steps, costs in PKR, risks.",
+      study:"Act as patient tutor. Explain simply with examples, then 3 practice questions.",
+      urdu:"Reply in easy Roman Urdu, simple words, friendly tone."};
+    $("#advOut").textContent="🧠 Soch raha hoon... detailed jawab aa raha hai";
+    try{ const reply=await getAIReply(modes[$("#advMode").value]+" Length: "+$("#advLen").value+". Question: "+q);
+      $("#advOut").textContent=reply;
+      addProject(q.slice(0,42),"advanced","🧠",reply.slice(0,2000));
+    }catch(e){ $("#advOut").textContent="❌ Error: "+e.message; state.credits+=COSTS.chat; save(); } };
 },
 
 voice(){
