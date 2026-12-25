@@ -251,7 +251,16 @@ chat(){
     pendingAttachment?`<span class="mode-chip">📎 ${esc(pendingAttachment.name)} <button data-mode-off="attach">✕</button></span>`:""
   ].join("");
   $("#view").innerHTML = head("AI <span class='g'>Chat</span>","Ask anything in English. Add your AI API key in Settings for live AI answers; without it, the built-in assistant will guide you.")
-    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "Demo assistant — add a free Gemini key in Settings"}</span>`
+    + `<span class="badge">${state.settings.geminiKey ? "Live AI connected ✔ (Gemini)" : state.settings.apiKey ? "Live AI connected ✔ (OpenAI)" : "⚠️ Live AI OFF (demo mode) — neeche key paste karein"}</span>`
+    + ((state.settings.geminiKey||state.settings.apiKey) ? "" : `
+      <div class="card" style="margin:12px 0;border-color:rgba(0,255,170,.45)">
+        <div class="section-title" style="margin-top:0">⚡ Live AI ON karein — sirf 1 minute, bilkul free</div>
+        <p style="margin:6px 0">Apni Gemini key (AQ... wali) yahan paste karein, automatic connect ho jayega. Key sirf aap ke browser mein save hoti hai.</p>
+        <input id="chatGuideKey" type="password" placeholder="AQ... / AIza..." style="width:100%">
+        <div class="btn-row"><button class="btn" id="chatGuideGo">⚡ 1-Click Live AI On</button>
+        <a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Free Gemini Key</a></div>
+        <div class="result" id="chatGuideOut" style="min-height:0"></div>
+      </div>`)
     + `<div class="btn-row" style="margin:12px 0">${["Tell me a story","Give me a business idea","I want to learn English","Write a video script","Give me a motivational quote"].map(q=>`<button class="lang-pill" data-quick="${q}">✨ ${q}</button>`).join("")}</div>`
     + `<div class="chat-box" id="chatBox">${state.chat.map((m,i)=>`<div class="msg ${m.role}">${m.img?`<img class="chat-img" src="${m.img}" alt="AI image">`:""}${esc(m.text)}${m.role==="ai"?`<div style="margin-top:8px;display:flex;gap:8px"><button class="lang-pill" data-copy="${i}">📋 ${t("copy")}</button><button class="lang-pill" data-share="${i}">↗ ${t("share")}</button><button class="lang-pill" data-read="${i}">🔊 ${t("readAloud")}</button></div>`:""}</div>`).join("") ||
         `<div class="msg ai">Hello! I am PAK GPT. Video, image, voice, learning, coding — tell me what you want to create.</div>`}</div>`
@@ -278,6 +287,13 @@ chat(){
         <input type="file" id="chatFile" class="hidden" accept="image/*,.pdf,.txt,.md,.csv,.json">
       </div>`;
   const box=$("#chatBox"); if(box) box.scrollTop=box.scrollHeight;
+  const cgk=$("#chatGuideKey");
+  if(cgk){
+    const goChatGuide=async()=>{ if(await connectSmartKey(cgk.value,$("#chatGuideOut"))) setTimeout(()=>go("chat"),900); };
+    $("#chatGuideGo").onclick=goChatGuide;
+    cgk.onpaste=()=>setTimeout(goChatGuide,300);
+    cgk.onkeydown=e=>{ if(e.key==="Enter") goChatGuide(); };
+  }
   $("#chatInputBtn").onclick=sendChat;
   $("#chatInput").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
   document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{ $("#chatInput").value=b.dataset.quick; sendChat(); });
@@ -1117,7 +1133,7 @@ async function getAIReply(v){
   if(/seekh|learn|course|parh/.test(low)) return "The Learning Academy has courses in Programming, Marketing, Data Science, Design, Video Editing and Business — and your progress is saved.";
   if(/code|website|app/.test(low)) return "Write HTML/CSS/JavaScript in the Coding Lab, see a live preview and download the file.";
   if(/salam|hello|hi\b/.test(low)) return "Hello! I am PAK GPT. Tell me, what shall we create today — a video, an image, a voice-over, or learn something new?";
-  return "Got it: \""+v+"\"\n\nI am in demo mode right now. Add your AI API key in Settings and I will give real AI answers. Until then, the Video, Image, Voice, Academy, Coding and Office studios work for real — try them!";
+  return "Samajh gaya: \""+v+"\"\n\nAbhi Live AI OFF hai (demo mode), is liye asal jawab nahi de sakta. Live AI ON karna sirf 1 minute hai:\n1) Neeche diye gaye box mein apni Gemini key paste karein (AQ... wali), ya Home page par jayein\n2) Key na ho to 'Get Free Gemini Key' button se free bana lein\n3) Paste karte hi automatic connect ho jayega — phir har sawal ka asal jawab milega.\n\nApni key kisi ko share na karein, ye sirf aap ke browser mein save hoti hai.";
 }
 
 /* ---------- chat ---------- */
