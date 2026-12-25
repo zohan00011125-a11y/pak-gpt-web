@@ -184,7 +184,7 @@ function promptBar(id,ph){ return `<div class="prompt-bar"><span>✨</span><inpu
 const VIEWS = {
 dashboard(){
   const recent = state.projects.slice(0,4);
-  const guide = (state.settings.geminiKey||state.settings.apiKey) ? "" : `
+  const guide = (state.settings.geminiKey||state.settings.apiKey||(window.PAKGPT_CONFIG||{}).backendUrl) ? "" : `
     <div class="card" style="margin-bottom:22px;border-color:rgba(0,255,157,.55)">
       <div class="section-title" style="margin-top:0">🚀 ${t("liveOn")}</div>
       <p style="line-height:1.7;color:var(--muted)"><b>Step 1:</b> Tap the button below to open Google AI Studio, sign in with your Google account, tap <b>Get API key → Create API key</b> and copy the key.<br>
