@@ -899,7 +899,7 @@ function keyErrorHint(msg){
 }
 async function connectSmartKey(key, out){
   key=sanitizeKey(key);
-  if(!key){ if(out) out.textContent="Please paste a key first."; return false; }
+  if(!key){ if(out) out.textContent="Key wala box khaali hai, is liye ye message aaya. Fikar na karein — chat pehle se FREE chal rahi hai, key lazmi nahi. Seedha neeche chat mein sawal likh kar bhejein. Key sirf tab paste karein jab tez + unlimited chahiye ho."; return false; }
   if(out) out.textContent="🔍 Detecting key type...";
   try{
     if(/^(AIza|AQ\.)/.test(key) || (key.length>=30 && !/^(sk-|r8_)/.test(key))){
